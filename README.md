@@ -16,48 +16,19 @@ DocAI is a B2B SaaS product that enables businesses to extract structured data f
 
 ## Architecture
 
-```
-                                    ┌─────────────────────────────────────────┐
-                                    │            DocAI Platform               │
-┌──────────────┐                    ├─────────────────────────────────────────┤
-│              │   HTTPS            │                                         │
-│   Customer   │───────────────────▶│  ┌─────────────┐    ┌──────────────┐   │
-│   App/SDK    │                    │  │ API Gateway │───▶│   Cognito    │   │
-│              │◀───────────────────│  │ (REST/WS)   │    │   (Auth)     │   │
-└──────────────┘   JSON Response    │  └──────┬──────┘    └──────────────┘   │
-                                    │         │                               │
-                                    │         ▼                               │
-                                    │  ┌─────────────────────────────────┐   │
-                                    │  │         Lambda Functions         │   │
-                                    │  │  ┌─────────┐  ┌──────────────┐  │   │
-                                    │  │  │ Upload  │  │  Process     │  │   │
-                                    │  │  │ Handler │  │  Document    │  │   │
-                                    │  │  └────┬────┘  └──────┬───────┘  │   │
-                                    │  └───────┼──────────────┼──────────┘   │
-                                    │          │              │               │
-                                    │          ▼              ▼               │
-                                    │  ┌────────────┐  ┌─────────────────┐   │
-                                    │  │     S3     │  │    Textract     │   │
-                                    │  │  (Docs)    │  │    (AI/OCR)     │   │
-                                    │  └────────────┘  └─────────────────┘   │
-                                    │          │              │               │
-                                    │          └──────┬───────┘               │
-                                    │                 ▼                       │
-                                    │  ┌──────────────────────────────────┐  │
-                                    │  │          DynamoDB                 │  │
-                                    │  │  - Users/Tenants                  │  │
-                                    │  │  - Documents                      │  │
-                                    │  │  - Usage/Billing                  │  │
-                                    │  └──────────────────────────────────┘  │
-                                    │                 │                       │
-                                    │                 ▼                       │
-                                    │  ┌──────────────────────────────────┐  │
-                                    │  │     Webhooks (EventBridge)        │  │
-                                    │  │  → Notify customer on completion  │  │
-                                    │  └──────────────────────────────────┘  │
-                                    │                                         │
-                                    └─────────────────────────────────────────┘
-```
+![DocAI Platform Architecture](docs/architecture.png)
+
+*[Edit in draw.io](docs/architecture.drawio)*
+
+### Data Flow
+1. **Customer** sends document via HTTPS to CloudFront CDN
+2. **API Gateway** authenticates request via Cognito JWT
+3. **Upload Handler** generates presigned URL, stores metadata in DynamoDB
+4. **Customer** uploads document directly to S3
+5. **S3 Event** triggers Document Processor Lambda
+6. **Textract** performs OCR and data extraction
+7. **Results** stored in DynamoDB, event sent to EventBridge
+8. **Webhook** delivers results to customer's callback URL
 
 ## Features
 
